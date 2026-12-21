@@ -1,0 +1,396 @@
+% Build from reports/ using tectonic study.tex or pdflatex twice.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=16pt]{geometry}
+\usepackage{amsmath,graphicx,booktabs,fancyhdr,xcolor,hyperref}
+\definecolor{ink}{HTML}{13304B}
+\definecolor{sea}{HTML}{006D75}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=ink,pdftitle={Gravitational N-Body Dynamics},pdfauthor={Hannan Ali Mallick}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}GRAVITATIONAL N-BODY DYNAMICS}
+\fancyhead[R]{\small\color{sea}Computational astrophysics}
+\fancyfoot[L]{\small Hannan Ali Mallick}\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.17}
+\graphicspath{{../figures/print/}}
+\newcommand{\topic}[1]{\clearpage\section{\color{ink}#1}}
+\newcommand{\subhead}[1]{\par\medskip{\large\bfseries\color{sea}#1}\par}
+\newcommand{\plot}[3]{\par\begin{center}\includegraphics[width=#1\linewidth]{#2.pdf}\par\end{center}
+\refstepcounter{figure}{\small\color{ink}\textbf{Figure \thefigure.} #3\par}}
+\newcommand{\src}[1]{{\small\color{sea}\texttt{#1}}}
+\newcommand{\dd}{\mathrm d}
+\begin{document}
+\thispagestyle{empty}
+{\sffamily\color{sea}\large INDEPENDENT STUDY \quad / \quad COMPUTATIONAL ASTROPHYSICS}
+\vspace{12mm}
+
+{\huge\bfseries\color{ink} Gravitational N-Body Dynamics:\par}
+{\LARGE\color{ink} A Computational Study of Orbital Evolution, Numerical Stability and Chaos\par}
+\vspace{4mm}
+{\large Hannan Ali Mallick}\\
+MSc Astrophysics, School of Astrophysics\\
+Presidency University, Kolkata
+
+\noindent\textcolor{sea}{\rule{\linewidth}{1pt}}
+\subhead{Abstract}
+A circular binary provides two independent tests of an orbit calculation. Energy measures the binding of the pair, while phase measures progress along the orbit. After 1,000 periods at 128 steps per period, kick--drift--kick Leapfrog kept the peak fractional energy error below $1.45\times10^{-6}$ but accumulated a phase lag of 5.04 rad. Classical RK4 had a smaller phase error of 0.235 rad and a larger energy drift. A refinement study recovered position orders of 0.99, 4.05 and 2.00 for Euler, RK4 and the two equivalent second-order maps.
+
+The same direct solver was applied to a nine-body planetary model, interacting triples and softened clusters. In a sensitive triple, a change of $10^{-6}$ in one initial coordinate produced a dimensionless separation of 0.189 at time 18. Independent integration resolved this growth over a finite interval. A complementary continuum study recovered second-order potential convergence in spherical and Cartesian problems.
+
+\plot{.94}{solar}{Heliocentric projections of the educational planetary model. Each curve spans about one orbit, with distances in AU.}
+\vfill
+{\small Independent educational work with AI-assisted implementation and drafting. The affiliation identifies the author. No institutional endorsement or peer review is implied.}
+
+\topic{Introduction and objectives}
+A nearly closed orbit can give a misleading impression of accuracy. For example, a particle that takes slightly too long to complete each revolution can trace an almost perfect circle even after its predicted location has moved to the opposite side of the orbit. The main question in this study is which numerical diagnostics detect such a failure, and how much computation each remedy requires.
+
+\subhead{Experimental design}
+The study starts with a solvable relative orbit. This separates error in the numerical map from uncertainty in the initial state. The four maps are then applied to identical barycentric initial conditions over one, ten, one hundred and one thousand analytical periods. A second experiment ends at a quarter turn to avoid cancellations special to an entire revolution.
+
+Mutual perturbations remove the simple reference ellipse in the planetary problem. There the comparison holds the heliocentric starting states fixed and removes Jupiter. In the triple experiment, the physical perturbation is much smaller. A second numerical solution of the unperturbed problem provides a control for spurious separation. In the cluster, the observables change again. Radii and energy partitions describe the collective motion better than a single stellar phase.
+
+\subhead{Questions and evidence}
+\begin{center}\small
+\begin{tabular}{@{}p{.34\linewidth}p{.59\linewidth}@{}}
+\toprule
+Question & Independent check\\ \midrule
+Does the force have the correct sign and scale? & Analytic pair, net force and a finite difference of the softened energy.\\
+Is the map implemented correctly? & Known endpoint, timestep slopes, time reversal and algebraically equivalent updates.\\
+Is divergence resolved? & Compare perturbation growth to DOP853 and to a sequence of fixed steps.\\
+Does a spatial stencil converge? & Refine against analytic potentials and monitor the algebraic residual separately.\\
+What limits direct integration? & Time three force kernels using common arrays and compare their numerical outputs.\\ \bottomrule
+\end{tabular}
+\end{center}
+\subhead{Scope}
+The dynamics is classical and isolated. The experiments omit radiation, physical stellar collisions, external tidal fields and relativistic effects. The continuum calculations use prescribed densities. No assignment of particles to a mesh enters the direct integrations.
+
+\topic{Governing equations and natural scales}
+For $N$ point masses, let $\mathbf d_{ij}=\mathbf r_j-\mathbf r_i$ and $s_{ij}^2=|\mathbf d_{ij}|^2+\epsilon^2$. With a fixed common softening length the Hamiltonian is
+\[
+ H=K+U=\sum_i\frac{|\mathbf p_i|^2}{2m_i}
+      -G\sum_{i<j}\frac{m_i m_j}{s_{ij}}.
+\]
+Differentiation gives $\dot{\mathbf r}_i=\mathbf p_i/m_i$ and
+\[
+ \ddot{\mathbf r}_i=G\sum_{j\ne i}m_j\frac{\mathbf d_{ij}}{s_{ij}^3}.
+\]
+Each pair enters the energy once. Its two forces have equal magnitudes and opposite signs. The Newtonian model follows at $\epsilon=0$. An exact coincidence then has no finite acceleration. The code raises an exception for a singular force evaluation. Close passages can still be missed between evaluations.
+
+\subhead{Choice of astronomical units}
+If $\mathbf r=L_0\mathbf x$, $m=M_0q$ and $t=T_0\tau$, the coefficient in the scaled equation is $G_{\rm phys} M_0T_0^2/L_0^3$. The AU, solar mass and approximate orbital year convention sets this coefficient to $4\pi^2$. A circular test particle at 1 AU has period one year. The mass of Earth shifts the full two-body period slightly. The alternative $G=1$ convention fixes $T_0=(L_0^3/G_{\rm phys} M_0)^{1/2}$.
+
+\subhead{Frame and conservation laws}
+Let $M=\sum m_i$, $\mathbf R=\sum m_i\mathbf r_i/M$ and $\mathbf V=\sum m_i\mathbf v_i/M$. Subtracting these two means changes the inertial frame while preserving relative motion. With no external force, $\mathbf P=M\mathbf V$ is constant. Each pair has zero net torque since its force is parallel to $\mathbf d_{ij}$. Thus $\mathbf L=\sum m_i\mathbf r_i\times\mathbf v_i$ is constant too. In a plane the implementation stores its signed normal component inside a three-vector.
+
+Energy has units $M_0 L_0^2/T_0^2$, angular momentum $M_0 L_0^2/T_0$ and acceleration $L_0/T_0^2$. Dimensionless plots use these units implicitly. In the astronomical runs a velocity of one means one AU per year.
+
+\topic{Numerical integration methods}
+For $y=(\mathbf r,\mathbf v)$ write $f(y)=(\mathbf v,\mathbf a(\mathbf r))$. Forward Euler uses $y_{n+1}=y_n+hf(y_n)$. Classical RK4 forms
+\[
+ k_1=f(y),\quad k_2=f(y+hk_1/2),\quad
+ k_3=f(y+hk_2/2),\quad k_4=f(y+hk_3)
+\]
+and adds $h(k_1+2k_2+2k_3+k_4)/6$. Every stage evaluates the coupled system for all bodies together.
+
+\subhead{Splitting the Hamiltonian}
+A potential substep changes momentum at fixed position. A kinetic substep changes position at fixed momentum. For a position-dependent force, composing the exact subflows gives the symmetric map [1]
+\[
+ \mathbf v_*=\mathbf v_n+\tfrac h2\mathbf a_n,\quad
+ \mathbf r_{n+1}=\mathbf r_n+h\mathbf v_*,\quad
+ \mathbf v_{n+1}=\mathbf v_*+\tfrac h2\mathbf a_{n+1}.
+\]
+Eliminating the intermediate velocity gives Velocity Verlet:
+\[
+ \mathbf r_{n+1}=\mathbf r_n+h\mathbf v_n+\tfrac12h^2\mathbf a_n,\qquad
+ \mathbf v_{n+1}=\mathbf v_n+\tfrac h2(\mathbf a_n+\mathbf a_{n+1}).
+\]
+Both forms preserve the canonical symplectic structure. Replacing $h$ by $-h$ inverts the symmetric composition. Over 2,000 steps of size 0.001 yr on the $e=0.3$ test, the largest component differences were $1.25\times10^{-13}$ AU and $5.81\times10^{-13}$ AU/yr, consistent with different rounding paths.
+
+\begin{center}\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Map & Local & Global & Reversible & Symplectic & Calls in $n$ steps\\ \midrule
+Euler & $h^2$ & $h$ & No & No & $n$\\
+RK4 & $h^5$ & $h^4$ & No & No & $4n$\\
+KDK & $h^3$ & $h^2$ & Yes & Yes & $n+1$\\
+Velocity Verlet & $h^3$ & $h^2$ & Yes & Yes & $n+1$\\ \bottomrule
+\end{tabular}
+\end{center}
+The leading powers apply to smooth bounded solutions over fixed time. For a harmonic mode of frequency $\omega$, Euler amplifies by $|1+i h\omega|>1$. RK4 is stable on the imaginary axis up to $|h\omega|=\sqrt8$. The symmetric position recurrence has coefficient $2-h^2\omega^2$, giving oscillatory stability for $0<|h\omega|<2$. No single frequency bounds every gravitational encounter.
+
+\topic{Implementation and validation protocol}
+The numerical state consists of double-precision position and velocity arrays of shape $N\times d$ and a vector of $N$ positive masses. The right-hand side uses a broadcast displacement tensor or a symmetric pair loop. Setting the diagonal squared distance to infinity in the dense kernel removes self-interactions without modifying any off-diagonal pair.
+
+\subhead{Fixed-step driver}
+\begin{quote}\ttfamily\small
+validate state, units and sampling stride\\
+record initial state and set cached acceleration to empty\\
+for each integer step from 1 to n\\
+\hspace*{1em}apply the selected update to all bodies\\
+\hspace*{1em}retain endpoint acceleration if the map permits\\
+\hspace*{1em}at a sampling step or final step, record state\\
+return times, positions, velocities and force count
+\end{quote}
+Sampling does not change physical steps. For planetary integrations the stored cadence is $1/256$ yr. The binary comparison retains every step until its summary statistics are computed. The reference solution uses SciPy DOP853 [2] with relative tolerance $2\times10^{-13}$ and absolute tolerance $2\times10^{-15}$. It uses a separate integration algorithm and the same physical equations. A shared force error would survive this comparison, which motivates analytical tests.
+
+\subhead{Error definitions}
+Define $\delta E_i=(E_i-E_0)/|E_0|$ and report the maximum absolute value, the signed endpoint and the root mean square $(\sum_i\delta E_i^2/n_s)^{1/2}$ over $n_s$ samples. Absolute endpoint drift is $|E_f-E_0|$. For near-zero energy the application uses $K_0+|U_0|$ as a characteristic energy. A system at rest with no interactions uses absolute change. In a binary the net momentum starts at zero, so its error is divided by $m_2|\mathbf v_{\rm rel,0}|$. Triple angular momentum errors are absolute.
+
+\subhead{Controlled comparisons}
+Runs vary one step size or initial parameter at a time. Where applicable, timings exclude the Numba warm-up. Compiled force calls accelerate the experiments while the integration formulas remain explicit Python. The data archive stores values before rounding. The report cites rounded values from this run, including hardware-specific timing samples.
+
+\topic{Kepler motion and escape}
+Subtracting the two accelerations gives a central equation with $\mu=G(m_1+m_2)$. In the fixed-primary limit one drops $m_2$ from $\mu$. For specific relative energy $\mathcal E=v^2/2-\mu/r$ and specific angular momentum $\ell=|\mathbf r\times\mathbf v|$,
+\[
+ a=-\frac{\mu}{2\mathcal E},\quad e^2=1+\frac{2\mathcal E\ell^2}{\mu^2},\quad
+ r_p=\frac{\ell^2}{\mu(1+e)},\quad v_p=\sqrt{\frac{\mu(1+e)}{r_p}} .
+\]
+The five runs start at $r_p=1$ AU. The first four use masses 1 and $3.00349\times10^{-6}$. Both stars in the last run have one solar mass. The escape threshold is $\sqrt{2\mu/r_p}=8.886$ AU/yr in the Sun--Earth cases.
+
+\plot{.94}{conics}{Relative positions. The origin follows the first body. The nearly parabolic orbit and the escaping orbit both move outward during the observed interval.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Case & $e$ & $v_p$ & $r_{\rm max}$ & $P_{\rm theory}$ & $P_{\rm measured}$\\ \midrule
+Circular & 0 & 6.2832 & 1.0000 & 0.9999985 & 1.0000016\\
+Elliptic & 0.5 & 7.6953 & 3.0000 & 2.828423 & 2.828437\\
+Near parabolic & 0.999 & 8.8836 & 13.2190 & 31622.7 & ---\\
+Hyperbolic & 1.5 & 9.9346 & 21.4553 & --- & ---\\
+Binary & 0.2 & 9.7339 & 1.5000 & 0.988212 & 0.988217\\ \bottomrule
+\end{tabular}
+\end{center}
+Speeds are in AU/yr, radii in AU and periods in years. The maximum sampled radius on an open or incomplete arc is not an apoapsis. The near-parabolic ellipse has a predicted apoapsis of 1,999 AU. Its energy is negative despite an apparent departure over the four years shown.
+
+\topic{Area, phase and conservation}
+For the ellipse the true anomaly $\theta$ satisfies $r^2\dot\theta=\ell$. Integrating the swept area gives $A(t)=\ell t/2$. The full area is $\pi a^2\sqrt{1-e^2}$, so $P^2/a^3=4\pi^2/\mu$. The measured period gives a ratio near one for the solar pair and near one half for the equal-mass binary.
+
+\plot{1}{ellipse}{Relative motion for $e=0.5$. Energy and angular momentum panels show fractional changes. The lower middle integrates sampled triangle rates. The lower right resolves numerical variations near machine precision.}
+For each discrete step the chord triangle area is
+$\tfrac12|\mathbf r_n\times\mathbf r_{n+1}|$. Substituting the KDK drift removes the radial half-kick from this cross product. The result is $h\ell_n/2$. A central kick also preserves angular momentum about the origin, so discrete triangle areas should agree even if the numerical phase is wrong. The full-step peak-to-peak area spread divided by the mean was $7.09\times10^{-13}$ for this ellipse.
+
+\subhead{Period measurement}
+The first crossing of the initial unwrapped angle plus $2\pi$ is interpolated linearly in time. The maximum step is $1/2048$ yr. After 1.05 theoretical periods the elliptic relative coordinate differed from DOP853 by $9.45\times10^{-5}$ AU. The signed endpoint angle difference was $-7.73\times10^{-5}$ rad. This small error is measurable even though the area test is almost exact.
+
+\topic{Short and long integrations}
+At 128 steps per circular period, the Euler tangent step rapidly changes the orbital radius. The phase diagnostic uses the continuous unwrapped angular history rather than a principal angle, so it retains entire missed revolutions.
+
+\plot{.85}{comparison}{Ten periods, identical initial states. Signed errors use logarithmic wings around a linear neighbourhood of zero. The two symplectic trajectories overlap.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Maximum $|\delta E|$ over the integration}\\
+Method & $P$ & $10P$ & $100P$ & $1000P$\\ \midrule
+Euler & 0.302 & 0.637 & 0.832 & 0.930\\
+RK4 & $4.98\,10^{-8}$ & $4.98\,10^{-7}$ & $4.98\,10^{-6}$ & $4.98\,10^{-5}$\\
+Leapfrog & $1.45\,10^{-6}$ & $1.45\,10^{-6}$ & $1.45\,10^{-6}$ & $1.45\,10^{-6}$\\
+Verlet & $1.45\,10^{-6}$ & $1.45\,10^{-6}$ & $1.45\,10^{-6}$ & $1.45\,10^{-6}$\\ \bottomrule
+\end{tabular}
+\end{center}
+Euler's final radius at 1,000 periods was 20.24 AU. Its total energy remained negative in this run. A numerically inflated, still-bound orbit is already a serious failure. The first-period RK4 result alone would give a different ranking by energy error from the thousand-period run.
+
+\topic{Energy envelopes and phase drift}
+\plot{.88}{stability}{Energy extrema in half-period bins at 128 steps per period. Dense shading reflects many oscillations. Each panel has its own vertical scale.}
+For a sufficiently smooth problem and a small fixed step, backward error analysis relates a symplectic map to a nearby modified Hamiltonian [1]. A bounded oscillation in physical energy is then plausible. The measured envelope is consistent with that prediction over this interval. No time-independent bound for arbitrary systems follows from this test.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$1000P$ & RMS $\delta E$ & Peak $|\delta L|$ & Position [AU] & Phase [rad]\\ \midrule
+Euler & 0.890 & 2.38 & 20.583 & $-6027.47$\\
+RK4 & $2.87\,10^{-5}$ & $2.49\,10^{-5}$ & 0.235 & $+0.235$\\
+Leapfrog & $8.87\,10^{-7}$ & $5.80\,10^{-14}$ & 1.164 & $-5.042$\\
+Verlet & $8.87\,10^{-7}$ & $1.29\,10^{-14}$ & 1.164 & $-5.042$\\ \bottomrule
+\end{tabular}
+\end{center}
+A small bias in frequency gives a secular angle error even on a nearby invariant curve. The angular momentum column shows a separate geometric advantage of central kicks. The largest normalised linear momentum error across these four runs was below $7\times10^{-14}$. RK4 used 512,000 force evaluations compared with 128,001 for KDK. This comparison fixes step size, so the methods spend unequal work.
+
+\topic{Convergence analysis}
+For a relative circle of radius one the quarter-period target is $\mathbf r=(0,1)$ and $\mathbf v=(-2\pi/P,0)$. The global endpoint norm $e(h)$ is fitted by ordinary least squares in $\log e=\log C+p\log h$. Subdivisions $n$ refer to this quarter period. Each step is $h=P/(4n)$.
+
+\plot{.93}{convergence}{Position and velocity against step size. The lower panels compare position error with median runtime and force evaluations. Coincident KDK and Verlet markers are expected.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Expected & Position & Velocity & Fitted $n$\\ \midrule
+Euler & 1 & 0.9905 & 0.9853 & 128--1024\\
+RK4 & 4 & 4.0544 & 4.0350 & 16--128\\
+Leapfrog & 2 & 2.0000 & 2.0000 & 128--1024\\
+Velocity Verlet & 2 & 2.0000 & 2.0000 & 128--1024\\ \bottomrule
+\end{tabular}
+\end{center}
+Fine steps reduce pre-asymptotic bias for the lower orders. RK4 already reached $8.66\times10^{-14}$ AU at $n=1024$. The earlier four-point fit avoids relying on differences close to floating-point limits. The measured slope slightly above four is consistent with higher terms on a finite range. Timing uses five trials per point and returns only the initial and final states.
+
+\topic{Planetary perturbations}
+JPL Table 1 supplies approximate elements at J2000.0 in the mean ecliptic and equinox of J2000 [3]. We use DE440 mass ratios [4], combine Earth and Moon, and freeze the fitted elements to infer two-body velocities. Solve $E-e\sin E=L-\varpi$ and rotate the perifocal vector
+$a(\cos E-e,\sqrt{1-e^2}\sin E,0)$ by $R_z(\Omega)R_x(I)R_z(\varpi-\Omega)$. Its derivative uses $\dot E=\sqrt{\mu/a^3}/(1-e\cos E)$. Barycentric subtraction precedes integration.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Body & Kepler [yr] & First longitude return [yr] & Fine difference [AU]\\ \midrule
+Mercury & 0.240843 & 0.240844 & $1.46\,10^{-4}$\\
+Venus & 0.615190 & 0.615196 & $1.53\,10^{-7}$\\
+Earth--Moon & 1.000002 & 1.000009 & $8.24\,10^{-9}$\\
+Mars & 1.880847 & 1.880770 & $4.97\,10^{-10}$\\
+Jupiter & 11.8620 & 11.8540 & $4.68\,10^{-11}$\\
+Saturn & 29.4465 & 29.2542 & $3.69\,10^{-11}$\\
+Uranus & 84.0571 & 83.7420 & $4.40\,10^{-11}$\\
+Neptune & 164.8873 & 164.5428 & $4.87\,10^{-11}$\\ \bottomrule
+\end{tabular}
+\end{center}
+The last column compares heliocentric endpoints at year 170 for 2,048 and 4,096 RK4 steps per year. The corresponding Mercury difference at 1,024 versus 2,048 was 0.00463 AU. The first longitude return is a projected measurement in an interacting system.
+
+\plot{.96}{perturbation}{Earth--Moon displacement with and without Jupiter over 20 years, the change in this difference after refinement, and total energy error for the full run.}
+At year 20 the heliocentric contrast was 0.002675 AU. Its vector changed by $1.67\times10^{-12}$ AU on refinement. This includes indirect perturbations. The starting elements, point-mass approximation and absent relativistic forces limit its astronomical interpretation.
+
+\topic{Three-body configurations}
+All three masses and $G$ equal one. In a unit equilateral triangle centred at the origin, the two displacement vectors for body $i$ sum to $-3\mathbf r_i$. The resulting angular velocity is $\sqrt3$. The figure eight instead follows the published collinear starting configuration [5,6]. We reverse the published velocities to traverse the orbit backwards. The two outer bodies start at opposite positions with the same velocity. The central body's velocity cancels their total momentum.
+
+\plot{.88}{triples}{Positions in code units. Dots mark initial coordinates. The figure eight and equilateral configurations share tracks. The hierarchical and irregular triples trace distinct paths.}
+The hierarchy starts with an equal-mass inner pair separated by one unit and a third body at distance six from its centre. Inner speeds $1/\sqrt2$ and outer relative speed $\sqrt{3/6}$ follow the isolated circular approximations. Tidal terms are present from the first step.
+
+Before centring, the irregular triple has positions $(-1,0)$, $(1,0)$ and $(0.25,0.85)$. The respective velocities are $(0.1,0.35)$, $(-0.2,-0.25)$ and $(0.1,-0.1)$. Only this triple uses softening, $\epsilon=0.16$. This defines a smooth encounter model. Its sensitivity need not match the singular point-mass problem. At $h=0.001$, the largest sampled RK4 fractional energy error through $t=24$ was $1.35\times10^{-8}$.
+
+\topic{Finite-time sensitivity and chaos}
+A perturbation $\delta$ shifts the first x coordinate before centring. Compare corresponding labels with
+\[
+ D^2=N^{-1}\sum_i\left(|\Delta\mathbf r_i|^2/R_0^2+
+ |\Delta\mathbf v_i|^2/V_0^2\right),
+\]
+where $R_0$ and $V_0$ are one code length and speed. The initial separation is $\sqrt2\,|\delta|/3$. For $\delta=10^{-6}$ the paired DOP853 integrations give $D=0.189238$ at $t=18$.
+
+\plot{.96}{chaos}{Upper panels vary the initial displacement at fixed RK4 step 0.001. Lower panels vary the integration method and step at fixed displacement. The right control uses the unperturbed solutions.}
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & $h$ & $D(18)$ & Baseline error at 18\\ \midrule
+RK4 & 0.002 & 0.189980 & 0.00171\\
+RK4 & 0.001 & 0.189260 & 0.0000511\\
+Leapfrog & 0.001 & 0.105878 & 0.270\\
+Leapfrog & 0.0005 & 0.157703 & 0.0815\\ \bottomrule
+\end{tabular}
+\end{center}
+The RK4 comparison resolves substantial growth. The Leapfrog control is already comparable to the signal at this time. At $t=24$ the finer Leapfrog pair gives 1.06 compared with 1.92 from DOP853. This limits confidence in its late trajectory. A transient increase supports sensitivity but cannot establish an asymptotic Lyapunov exponent. That would require repeated renormalisation or tangent dynamics and a convergence study.
+
+\topic{Star cluster dynamics}
+A Plummer sphere has cumulative fraction $u=r^3/(r^2+a^2)^{3/2}$ [7]. Draw $u$ uniformly and invert to obtain $r=a(u^{-2/3}-1)^{-1/2}$. Use independent isotropic directions and Gaussian velocity components. For $I=\sum m_i|\mathbf r_i|^2$ in the centre-of-mass frame,
+\[
+ \tfrac12\ddot I=2K+W,\qquad
+ W=-G\sum_{i<j}\frac{m_im_j r_{ij}^2}{(r_{ij}^2+\epsilon^2)^{3/2}} .
+\]
+Softening makes $W$ distinct from $U$. Multiply velocities by $\sqrt{Q_{\rm target}/Q_{\rm raw}}$, where $Q=2K/|W|$. Set $G=M=a=1$, seed 42, $N=100$, $\epsilon=0.05$ and $h=0.002$. One dynamical unit equals $\sqrt{a^3/GM}$.
+
+\plot{1}{clusters}{Leapfrog at three initial virial ratios. The 1D dispersion is $\sqrt{2K/(3M)}$. The bound diagnostic uses individual specific energies with the full potential from the other stars.}
+The common starting half-mass radius was 1.329. The cold run reached a sampled minimum of 0.559 and ended at 0.709. Kinetic energy grew as the potential deepened. The initially balanced sample ended at 1.089, and the hot sample at 3.238. The largest sampled fractional energy error occurred during cold collapse and reached $3.05\times10^{-5}$.
+
+An instantaneous $Q=1$ constrains only the second derivative of the global moment. Gaussian velocities need not reproduce an equilibrium distribution function. Changes in the initially balanced case are therefore physically possible.
+
+\topic{Structure and escape diagnostics}
+\plot{.97}{profiles}{Shell densities at six dynamical units compared with the common initial profile. Empty shells are omitted. The right panel tracks cold collapse.}
+A shell between radii $r_1$ and $r_2$ has volume $4\pi(r_2^3-r_1^3)/3$. Divide the mass in the shell by this volume. At small radii a single particle can dominate the estimate. The half-mass statistic is the first sorted radius at which cumulative mass reaches half of the total.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$Q_0$ & $Q(6)$ & $K(6)$ & $U(6)$ & Bound & Outward unbound\\ \midrule
+0 & 0.973 & 0.250 & $-0.538$ & 0.99 & 0.01\\
+1 & 1.187 & 0.203 & $-0.348$ & 0.95 & 0.05\\
+3 & 4.489 & 0.256 & $-0.114$ & 0.57 & 0.42\\ \bottomrule
+\end{tabular}
+\end{center}
+For the escape diagnostic assign star $i$ the instantaneous specific energy
+\[
+ b_i=\tfrac12|\mathbf v_i-\mathbf V|^2-G\sum_{j\ne i}m_j/s_{ij}.
+\]
+A candidate must have $b_i\ge0$ and positive radial motion in the cluster frame. For the hot initial state, one per cent of the sample was unbound by this test but moving inward at the last snapshot. The bound and outward fractions therefore need not sum to unity.
+
+\subhead{Limits of this experiment}
+The individual energy can change through encounters and collective fluctuations. Secure escape would require tracking to larger radii over a longer interval. Softening suppresses strong scattering, hard binaries and associated heating. A single small realisation cannot give a population distribution or a realistic globular cluster relaxation time.
+
+\topic{Spherical gravitational Poisson problem}
+For a continuum, Gauss's law gives $\nabla\cdot\mathbf g=-4\pi G\rho$. With $\mathbf g=-\nabla\Phi$ this becomes $\nabla^2\Phi=4\pi G\rho$. Spherical symmetry reduces the PDE to a radial boundary-value ODE. The Plummer solution [7] is
+\[
+ \Phi=-\frac{GM}{\sqrt{r^2+a^2}},\quad
+ \rho=\frac{3Ma^2}{4\pi(r^2+a^2)^{5/2}},\quad
+ g_r=-\frac{GMr}{(r^2+a^2)^{3/2}} .
+\]
+Apply centred differences to $\Phi''+2\Phi'/r$ on $r_i=ih$:
+\[
+ (1-1/i)\Phi_{i-1}-2\Phi_i+(1+1/i)\Phi_{i+1}
+ =4\pi G h^2\rho_i,\quad 1\le i<n.
+\]
+Evenness gives $\Phi'(0)=0$ and the limiting Laplacian $3\Phi''(0)$. The centre row is $6(\Phi_1-\Phi_0)=4\pi G h^2\rho_0$. At $R=10a$ prescribe the analytic potential, thereby retaining the correct contribution from matter outside the computational radius.
+
+\plot{1}{plummer}{Plummer model with $G=M=a=1$. Grid markers subsample the 1,024-interval solution. The acceleration points inward everywhere away from the origin.}
+A banded solve yields the potential. Centred differences give the interior gradient, with a second-order one-sided derivative at the outer edge and zero acceleration at the centre. The maximum potential error fell from $1.524\times10^{-3}$ at 128 intervals to $2.384\times10^{-5}$ at 1,024. The acceleration error fell from $4.076\times10^{-4}$ to $6.339\times10^{-6}$.
+
+The smooth continuum field has its own density scale $a$. This calculation does not sum softened forces from a particular cluster realisation.
+
+\topic{Cartesian Poisson verification}
+A separate two-dimensional benchmark uses the unit square and
+\[
+ u=-\sin(\pi x)\sin(\pi y),\qquad f=-2\pi^2u,\qquad u|_{\partial\Omega}=0 .
+\]
+The manufactured problem $\nabla^2u=f$ retains both coordinates. Adding the second differences gives
+\[
+ u_{i-1,j}+u_{i+1,j}+u_{i,j-1}+u_{i,j+1}-4u_{ij}=h^2 f_{ij}.
+\]
+The sparse matrix is a Kronecker sum of one-dimensional operators. A direct solution estimates spatial error. A separate Jacobi iteration starts at zero and replaces each value by the neighbour sum minus $h^2 f_{ij}$, divided by four.
+
+\plot{1}{poisson}{The refinement panel combines radial and Cartesian runs. Centre shows the relative algebraic residual at $N=32$. The right panel shows the Cartesian error field at $N=64$.}
+\begin{center}\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$N$ & Radial potential, $8N$ & Radial force, $8N$ & Cartesian potential, $N$\\ \midrule
+16 & $1.524\,10^{-3}$ & $4.076\,10^{-4}$ & $3.219\,10^{-3}$\\
+32 & $3.813\,10^{-4}$ & $1.015\,10^{-4}$ & $8.036\,10^{-4}$\\
+64 & $9.536\,10^{-5}$ & $2.536\,10^{-5}$ & $2.008\,10^{-4}$\\
+128 & $2.384\,10^{-5}$ & $6.339\,10^{-6}$ & $5.020\,10^{-5}$\\ \bottomrule
+\end{tabular}
+\end{center}
+Each column reports maximum absolute error. Doubling the resolution reduces it by approximately four. The manufactured sine mode is an eigenvector of the Jacobi iteration with factor $\cos(\pi/N)$. After 3,000 iterations the measured ratio $\|f-Au_k\|_2/\|f\|_2$ was $5.14\times10^{-7}$. A small residual establishes that the grid equations are nearly satisfied. It cannot remove the truncation error in those equations.
+
+\topic{Computational performance}
+The symmetric pair loop visits $N(N-1)/2$ unordered pairs. The dense implementation constructs both directions, but executes array operations outside the Python scalar loop. The Numba version compiles the same symmetric loop. Force timing uses five individual calls after a warm-up for each backend and size. The inputs are identical softened Plummer samples, and the results below are medians on Apple M1, native ARM64, Anaconda Python 3.14.6.
+
+\plot{1}{performance}{One acceleration field per timing. Array bytes count the output and major dense work arrays only. Python and Numba have the same principal array estimate.}
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Bodies & Python [ms] & NumPy [ms] & Numba [ms] & Numba speedup\\ \midrule
+100 & 14.787 & 0.332 & 0.0402 & 368\\
+200 & 59.638 & 1.270 & 0.1425 & 418\\
+500 & 375.362 & 9.021 & 0.8573 & 438\\ \bottomrule
+\end{tabular}
+\end{center}
+At 500 particles the compiled result differed from the NumPy acceleration by $1.75\times10^{-16}$ in relative Frobenius norm. The dense kernel's displacement, squared-distance, inverse-power and output arrays require approximately $8(5N^2+3N)$ bytes in three dimensions, or 10.01 MB at this size. The loop's output needs 12 kB. Neither estimate includes all inputs, temporary allocations, compilation or integration history.
+
+\subhead{Interpreting speed}
+Compilation changes the cost per pair. It leaves the quadratic pair count intact. A 438-fold speedup over an interpreted pair loop is specific to this workload. A complete simulation also updates states, writes samples and computes diagnostics. For small systems the overhead of stepping in Python can dominate. Force counts remain useful for comparing numerical methods across machines.
+
+\topic{Limitations, future work and conclusion}
+\subhead{Limits of inference}
+The smooth binary test isolates time discretisation. Its results cannot guarantee adequate resolution near collisions. The solar experiment lacks precise state vectors, and the triple experiment deliberately studies a softened law. The cluster study uses one seed. The Cartesian verification uses one smooth mode whose convergence is easier to interpret than that of a general density. Each choice limits which conclusions can transfer to new initial data.
+
+\subhead{Future work}
+A next experiment could vary the cluster seed and $N$ jointly, refining $h$ at fixed softening before changing $\epsilon$. A Barnes--Hut tree could be calibrated against the direct kernel using force percentiles and conservation error. For a chaos study, integrate tangent equations or periodically renormalise nearby states, record growth over independent windows and test the estimate against integration tolerance. None of these extensions is used in the results above.
+
+\subhead{Conclusion}
+The four maps recover their expected convergence orders. KDK and Velocity Verlet give the same update within floating-point differences. Long integrations show that a small energy envelope can coexist with a large phase error. The softened triple supplies an example where growth survives a method comparison for a finite interval while late trajectories become unreliable. The Poisson tests independently resolve spatial error and iterative residual. These distinctions determine which observable can be trusted in each experiment.
+
+\subhead{References and data sources}
+\small
+[1] E. Hairer, C. Lubich and G. Wanner. \href{https://doi.org/10.1017/S0962492902000144}{Geometric numerical integration illustrated by the Störmer--Verlet method}. Acta Numerica 12 (2003), 399--450.
+
+[2] SciPy. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html}{Initial value problems and the DOP853 implementation}.
+
+[3] NASA/JPL Solar System Dynamics. \href{https://ssd.jpl.nasa.gov/planets/approx_pos.html}{Approximate positions of the planets}, Table 1.
+
+[4] NASA/JPL Solar System Dynamics. \href{https://ssd.jpl.nasa.gov/astro_par.html}{Astrodynamic parameters}, solar and planetary gravitational constants.
+
+[5] A. Chenciner and R. Montgomery. \href{https://ftp.gwdg.de/pub/misc/EMIS/journals/Annals/152_3/chencine.pdf}{A remarkable periodic solution of the three-body problem in the case of equal masses}. Annals of Mathematics 152 (2000).
+
+[6] R. Montgomery. \href{https://people.ucsc.edu/~rmont/NbdyB.html}{Figure-eight initial conditions}, UC Santa Cruz.
+
+[7] J. Bovy. \href{https://galaxiesbook.org/chapters/I-01.-Gravitation_4-Examples-of-spherical-potentials.html}{Dynamics and Astrophysics of Galaxies}, Examples of spherical potentials.
+\end{document}

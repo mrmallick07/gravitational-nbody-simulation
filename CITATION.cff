@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite this software when using its implementation or numerical results."
+type: software
+title: "Gravitational N-Body Dynamics: A Computational Study of Orbital Evolution, Numerical Stability and Chaos"
+authors:
+  - family-names: Mallick
+    given-names: Hannan Ali
+    affiliation: "School of Astrophysics, Presidency University, Kolkata"
+repository-code: "https://github.com/mrmallick07/gravitational-nbody-simulation"
+version: "1.0.0"
+license: MIT
+keywords:
+  - computational astrophysics
+  - gravitational N-body dynamics
+  - symplectic integration
+  - orbital mechanics
+  - numerical convergence

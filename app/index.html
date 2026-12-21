@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orbit lab · N-body dynamics</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <svg
+        width="40"
+        height="40"
+        viewBox="-20 -20 40 40"
+        fill="none"
+        stroke="#65dfff"
+      >
+        <ellipse rx="19" ry="8" transform="rotate(-37)" />
+        <circle r="5" fill="#65dfff" />
+        <circle cx="14" cy="-12" r="2.7" fill="#ffbf63" stroke="none" />
+      </svg>
+      <h1>Orbit lab <small>Gravitational N-body dynamics</small></h1>
+      <span id="status">Loading</span><button id="csv">↓ CSV</button
+      ><button id="png">↓ PNG</button>
+    </header>
+    <main>
+      <aside>
+        <h2>Initial conditions</h2>
+        <select id="preset" aria-label="Preset">
+          <option value="circle">Sun & Earth · circular</option>
+          <option value="ellipse">Sun & Earth · elliptical</option>
+          <option value="binary">Equal-mass binary</option>
+          <option value="solar">Solar system · J2000</option>
+          <option value="eight">Figure eight</option>
+          <option value="chaos">Chaotic triple</option>
+          <option value="cluster">Star cluster</option>
+          <option value="custom">Custom system</option>
+        </select>
+        <label id="countLabel"
+          >Particles<input
+            type="number"
+            min="1"
+            max="500"
+            value="100"
+            id="count"
+        /></label>
+        <details>
+          <summary>Edit initial state</summary>
+          <label>Body<select id="body"></select></label
+          ><label>Mass<input id="mass" type="number" step="any" /></label>
+          <div id="coordinates"></div>
+          <button id="apply">Apply & restart</button>
+        </details>
+        <h2>Integration</h2>
+        <select id="method" aria-label="Integrator">
+          <option value="leapfrog">Leapfrog · KDK</option>
+          <option value="verlet">Velocity Verlet</option>
+          <option value="rk4">Runge–Kutta 4</option>
+          <option value="euler">Forward Euler</option>
+        </select>
+        <label>Step Δt<input id="h" type="number" step="any" /></label
+        ><label>Softening ε<input id="eps" type="number" step="any" /></label>
+        <label class="check"
+          ><input id="com" type="checkbox" checked />Start in COM frame</label
+        >
+        <h2>Projection</h2>
+        <label class="check"
+          ><input type="checkbox" id="trails" checked />Orbital trails</label
+        >
+        <label
+          >Samples<input
+            type="range"
+            id="length"
+            min="10"
+            max="1200"
+            value="420"
+        /></label>
+        <label class="check"
+          ><input type="checkbox" id="grid" checked />Coordinate grid</label
+        >
+        <label class="check"
+          ><input type="checkbox" id="velocity" />Velocity <i></i
+        ></label>
+        <label class="check"
+          ><input type="checkbox" id="accel" />Acceleration <i class="amber"></i
+        ></label>
+        <p id="units"></p>
+        <p>
+          Marker sizes are illustrative. Each vector family shares a display
+          scale. Changes to the model restart time.
+        </p>
+      </aside>
+      <article>
+        <div id="scene">
+          <canvas id="sky"></canvas>
+          <div id="zoom">
+            <button id="out" aria-label="Zoom out">−</button
+            ><button id="fit">Fit</button
+            ><button id="in" aria-label="Zoom in">+</button>
+          </div>
+          <span id="notice" role="alert"></span>
+        </div>
+        <div class="transport">
+          <button id="play">▶ Play</button><button id="step">Step</button
+          ><button id="reset">↺ Reset</button>
+          <label
+            >Speed<input
+              id="speed"
+              type="range"
+              min="10"
+              max="1200"
+              step="10"
+              value="160" /><output id="rate"></output
+          ></label>
+        </div>
+        <section>
+          <div id="values"></div>
+          <canvas id="chart"></canvas>
+        </section>
+      </article>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>

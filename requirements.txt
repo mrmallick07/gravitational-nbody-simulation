@@ -1,0 +1,8 @@
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.9
+pandas>=2.2
+pillow>=10
+notebook>=7
+nbclient>=0.10
+pytest>=8
