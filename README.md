@@ -71,7 +71,7 @@ The GIFs use integrated coordinates. Marker sizes are exaggerated for visibility
 
 ## Mathematical formulation
 
-For a common Plummer softening length $\epsilon$, each mass responds to every other mass. The potential counts each unordered pair once.
+For a common Plummer softening length $\epsilon$, each mass responds to every other mass. The potential counts each unordered pair once, with $r_{ij}=\lVert\mathbf r_i-\mathbf r_j\rVert$.
 
 $$
 \ddot{\mathbf r}_i = G\sum_{j\ne i}m_j
@@ -79,7 +79,7 @@ $$
 $$
 
 $$
-U = -G\sum_{i<j}\frac{m_i m_j}{\sqrt{\lVert\mathbf r_i-\mathbf r_j\rVert^2+\epsilon^2}},
+U = -G\sum_{i=1}^{N-1}\sum_{j=i+1}^{N}\frac{m_i m_j}{\sqrt{r_{ij}^2+\epsilon^2}},
 \qquad E = \frac{1}{2}\sum_i m_i\lVert\mathbf v_i\rVert^2 + U
 $$
 
