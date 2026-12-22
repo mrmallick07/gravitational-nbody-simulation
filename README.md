@@ -8,7 +8,13 @@ How accurately can an integrator predict a body's position after 1,000 orbits? I
 ![Optional Numba acceleration](https://img.shields.io/badge/Numba-optional-147568)
 [![MIT code license](https://img.shields.io/badge/code-MIT-475966)](LICENSE)
 
-**[Read the 19-page report](reports/study.pdf)** · [Results](#key-scientific-results) · [Gallery](#simulation-gallery) · [Orbit Lab](#interactive-simulator) · [Quick start](#quick-start) · [11 notebooks](#jupyter-notebooks)
+## [Launch Orbit Lab — Interactive 3D Simulator](https://mrmallick07.github.io/gravitational-nbody-simulation/)
+
+[![Orbit Lab with two stars orbiting their barycentre, WebGL controls and orbital trails](assets/orbit-lab-3d.jpg)](https://mrmallick07.github.io/gravitational-nbody-simulation/)
+
+Choose a simulation, drag to orbit the scene and click a body to inspect it. Try **Earth & Moon** for a tracking view, or build a **Custom universe**. All calculations run in your browser. The [numerical methods](web/METHODS.md) describe the physics, validation and limits.
+
+**[Read the 19-page report](reports/study.pdf)** · [Results](#key-scientific-results) · [Gallery](#simulation-gallery) · [Local Python simulator](#interactive-simulator) · [Quick start](#quick-start) · [11 notebooks](#jupyter-notebooks)
 
 ![Two integrated three-body systems with a small difference in starting position](animations/sensitivity.gif)
 
@@ -155,7 +161,7 @@ print(first_period(run.t, position))
 
 ## Interactive simulator
 
-**Orbit Lab** runs locally using the same Python force and integration modules. In another terminal, activate the environment in the project directory and run
+**The original Python edition of Orbit Lab** runs locally using the same Python force and integration modules. In another terminal, activate the environment in the project directory and run
 
 ```sh
 python -m app.server
@@ -198,6 +204,7 @@ The notebooks combine short executable calculations with archived measurements a
 | [notebooks](notebooks/) | Eleven executed notebooks |
 | [data](data/) | Source conventions, measured tables and sampling notes |
 | [figures](figures/) · [animations](animations/) · [assets](assets/) | Academic figures, GIFs, comparison chart and simulator screenshots |
+| [web](web/) | Static 3D Orbit Lab, browser physics, tests and [asset credits](web/ASSET_CREDITS.md) |
 | [app](app/) | Local Python server and browser interface |
 | [tests](tests/) · [scripts](scripts/) | Scientific tests, reproduction and browser checks |
 | [reports](reports/) | Scientific report and editable LaTeX |
