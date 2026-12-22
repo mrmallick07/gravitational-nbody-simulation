@@ -75,3 +75,7 @@ id_ed25519*
 *.bcf
 *.run.xml
 *.xdv
+
+# Orbit Lab browser dependencies and local development
+/web/node_modules/
+/web/PROGRESS.local.md

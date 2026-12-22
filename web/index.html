@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#02040a" />
+    <title>Orbit Lab · An Interactive Gravitational Universe</title>
+    <meta
+      name="description"
+      content="Explore simulated stars, planets and star clusters in three dimensions. A Newtonian gravity sandbox by Hannan Ali Mallick."
+    />
+    <link rel="icon" href="./orbit.svg" />
+  </head>
+  <body>
+    <canvas
+      id="space"
+      aria-label="Interactive 3D gravitational simulation"
+    ></canvas>
+    <div id="loading">Initialising Orbit Lab…</div>
+    <div id="labels"></div>
+    <main id="hud"></main>
+    <aside id="panel" hidden></aside>
+    <div id="toast" role="status"></div>
+    <div id="warning"></div>
+    <button id="exit" hidden>Exit cinema</button>
+    <input id="import" type="file" accept=".json,application/json" hidden />
+    <noscript>Enable JavaScript to run Orbit Lab in your browser.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
